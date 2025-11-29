@@ -258,17 +258,13 @@ cargo build --release
 - [ ] Multiple pages when more than 20 items
 - [ ] Vertical layout
 - [X] Reload configuration on the fly
-  - [X] ~Set configuration path from the interface?~
-- [X] Allow the number of digits (for the TOTP) to be optionally set on secrets in the `TOML` file
-- [X] Concurrent CUI and HTTP API
+  - [ ] Move to notify rather than polling file metadata
 - [ ] Better Messaging with:
   - [ ] different color for error
   - [ ] disappearing messages
   - [ ] tab or floating view to see all messages
   - [X] Time
-- [X] Tracing
-  - [X] Tracing to not interfere with TUI
-- [X] Create config from a Google Authenticator image
+- [ ] List version
 
 ## 📃 License
 

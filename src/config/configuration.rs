@@ -32,6 +32,18 @@ pub struct Args {
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
+pub enum CountdownStyle {
+    /// Show a countdown in a box
+    Box,
+
+    /// Show a single line countdown
+    Single,
+
+    /// No countdown
+    None,
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Origin {
     GoogleAuthenticator,
 }
@@ -46,34 +58,58 @@ pub enum Mode {
 
         /// Path to secrets TOML file
         #[arg(short, long, env = "TOTP_SECRETS")]
-        secrets: String,
+        secrets: PathBuf,
+    },
+
+    Http {
+        /// Path to secrets JSON file
+        #[arg(short, long, env = "TOTP_SECRETS")]
+        secrets: PathBuf,
+
+        /// Bind HTTP server to this address (e.g. 127.0.0.1)
+        #[arg(short, long, default_value = "127.0.0.1")]
+        bind: String,
+
+        /// Port to serve HTTP on (default: 3000)
+        #[arg(short, long, default_value_t = 3000)]
+        port: u16,
     },
 
     /// Run the console UI and/or HTTP interface
     Interface {
         /// Path to secrets JSON file
         #[arg(short, long, env = "TOTP_SECRETS")]
-        secrets: String,
-
-        /// Bind HTTP server to this address (e.g. 127.0.0.1)
-        #[arg(short, long)]
-        bind: Option<String>,
-
-        /// Disable the Console UI
-        #[arg(short, long, action = ArgAction::SetTrue)]
-        no_console: bool,
-
-        /// Port to serve HTTP on (default: 3000)
-        #[arg(short, long, default_value_t = 3000)]
-        port: u16,
+        secrets: PathBuf,
 
         /// Time in seconds before locking UI (0 to disable)
         #[arg(short, long, default_value_t = 300)]
         lock_after: u16,
 
+        /// Unlock password for the UI
+        #[arg(short, long, env = "TOTP_UI_PASSWORD")]
+        password: Option<String>,
+
+        /// Countdown timer; one of: none, box or single
+        #[arg(
+            long,
+            value_enum,
+            default_value_t = CountdownStyle::Box,
+        )]
+        countdown: CountdownStyle,
+
         /// One of: standard, pipe, lite, utf8
         #[arg(long, value_enum, default_value_t = NumberStyle::Standard)]
         number_style: NumberStyle,
+    },
+
+    List {
+        /// Path to secrets TOML file
+        #[arg(short, long, env = "TOTP_SECRETS")]
+        secrets: PathBuf,
+
+        /// Always show the list of available entries
+        #[arg(long, action = ArgAction::SetTrue)]
+        show_entries: bool,
     },
 
     /// Import a secret config from a QR code image

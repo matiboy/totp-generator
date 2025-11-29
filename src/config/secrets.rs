@@ -1,4 +1,4 @@
-use std::{ops::Deref, sync::Arc, time::SystemTime};
+use std::{ops::Deref, path::PathBuf, sync::Arc, time::SystemTime};
 
 use anyhow::{Context, Result, anyhow};
 use serde::{Deserialize, Serialize};
@@ -68,12 +68,12 @@ pub struct ConfigData {
 
 #[derive(Debug)]
 pub struct ConfigFile {
-    pub secrets_path: String,
+    pub secrets_path: PathBuf,
     data: Arc<RwLock<ConfigData>>,
 }
 
 impl ConfigFile {
-    pub fn new(secrets_path: String) -> Self {
+    pub fn new(secrets_path: PathBuf) -> Self {
         ConfigFile {
             secrets_path,
             data: Arc::new(RwLock::new(ConfigData {
@@ -83,13 +83,13 @@ impl ConfigFile {
         }
     }
 
-    async fn load_secrets(secrets_path: &str) -> Result<Vec<ConfigEntry>> {
+    async fn load_secrets(secrets_path: &PathBuf) -> Result<Vec<ConfigEntry>> {
         let content = fs::read_to_string(secrets_path)
             .await
-            .with_context(|| format!("Failed to read config file at {}", secrets_path))?;
+            .with_context(|| format!("Failed to read config file at {:#?}", secrets_path))?;
 
         let parsed: Vec<ConfigEntry> = serde_json::from_str(&content)
-            .with_context(|| format!("Failed to parse secrets from {}", secrets_path))?;
+            .with_context(|| format!("Failed to parse secrets from {:#?}", secrets_path))?;
 
         Ok(parsed)
     }
@@ -97,8 +97,8 @@ impl ConfigFile {
     async fn has_been_modified<T: Deref<Target = ConfigData>>(&self, guard: &T) -> Result<bool> {
         let metadata = fs::metadata(&self.secrets_path)
             .await
-            .with_context(|| format!("Failed to read metadata for {}", self.secrets_path))?;
-        tracing::debug!("Meta data for file {metadata:?}");
+            .with_context(|| format!("Failed to read metadata for {:#?}", self.secrets_path))?;
+        tracing::trace!("Meta data for file {metadata:?}");
         let metadata_modified = metadata.modified()?;
         Ok(guard.last_modified < metadata_modified)
     }
@@ -111,12 +111,12 @@ impl ConfigFile {
         }?;
         if !has_been_modified {
             tracing::debug!(
-                "Config file {} has not been modified since last load",
+                "Config file {:#?} has not been modified since last load",
                 self.secrets_path
             );
         } else {
             tracing::info!(
-                "Config file {} has been modified, reloading",
+                "Config file {:#?} has been modified, reloading",
                 self.secrets_path
             );
             let entries = Self::load_secrets(&self.secrets_path).await?;

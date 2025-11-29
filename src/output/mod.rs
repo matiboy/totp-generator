@@ -1,3 +1,6 @@
+#[cfg(feature = "list")]
+pub mod list;
+
 #[cfg(feature = "cli")]
 pub mod cui;
 

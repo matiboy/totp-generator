@@ -4,10 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-default = ["cli", "http", "onetime"]
+default = ["cli", "http", "onetime", "list"]
 cli = []
 http = []
 onetime = []
+list = []
 configure = ["image", "rqrr", "url", "prost", "base64", "libloading"]
 
 [dependencies]

@@ -15,7 +15,7 @@ use super::app::{App, run_app};
 
 
 #[cfg(feature = "cli")]
-pub async fn start_console_ui(state: State) -> io::Result<()> {
+pub async fn start_console_ui(state: State) -> anyhow::Result<()> {
     enable_raw_mode()?;
     let mut stdout = io::stdout();
     crossterm::terminal::enable_raw_mode()?;

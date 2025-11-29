@@ -2,16 +2,19 @@ use crate::{
     config::secrets::{ConfigEntryPublic, ConfigFile},
     totp::Totp,
 };
+use super::utils::{plain_text_response, accept_contains_json};
 use actix_web::{
-    App, HttpResponse, HttpResponseBuilder, HttpServer, Responder, get,
-    http::header::{self, Accept, ContentType},
-    mime, web,
+    App, HttpResponse, HttpServer, Responder, get,
+    http::header::{self, ContentType},
+    web,
 };
 use std::sync::Arc;
+use std::path::PathBuf;
 
 #[cfg(feature = "http")]
 #[get("/list")]
-async fn list_entries(secrets_cf: web::Data<Arc<ConfigFile>>) -> impl Responder {
+async fn list_entries(secrets_cf: web::Data<Arc<ConfigFile>>,
+    ) -> impl Responder {
     let result: anyhow::Result<String> = async {
         let (_, secrets) = secrets_cf.load().await?;
         // Convert secrets to their public representation
@@ -30,19 +33,6 @@ async fn list_entries(secrets_cf: web::Data<Arc<ConfigFile>>) -> impl Responder 
         }
     }
 }
-
-fn plain_text_response(mut resp: HttpResponseBuilder, totp: Totp) -> HttpResponse {
-    resp.content_type("text/plain")
-        .body(format!("{}\n", totp.token))
-}
-
-fn accept_contains_json(accept: &Accept) -> bool {
-    accept.0.iter().any(|qi| {
-        let mime = &qi.item;
-        mime.type_() == mime::APPLICATION && mime.subtype() == mime::JSON
-    })
-}
-
 #[cfg(feature = "http")]
 #[get("/code/{code}")]
 async fn get_code(
@@ -84,12 +74,14 @@ async fn get_code(
 pub async fn start_server(
     bind: String,
     port: u16,
-    secrets_cf: Arc<ConfigFile>,
+    secrets: PathBuf,
 ) -> anyhow::Result<()> {
-    tracing::debug!("Secrets will be read from {}", secrets_cf.secrets_path);
+
+    tracing::debug!("Secrets will be read from {:#?}", secrets);
+    let secrets = Arc::new(ConfigFile::new(secrets));
     HttpServer::new(move || {
         App::new()
-            .app_data(web::Data::new(Arc::clone(&secrets_cf)))
+            .app_data(web::Data::new(secrets.clone()))
             .service(list_entries)
             .service(get_code)
     })
